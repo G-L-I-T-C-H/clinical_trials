@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  # ── FastAPI Backend ─────────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: clinical-trial-ai:latest
+    container_name: clinical_trial_api
+    runtime: nvidia           # remove if no GPU
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - CONFIG_PATH=/app/config/config.yaml
+      - CHECKPOINT_PATH=/app/checkpoints/best_model.pt
+    volumes:
+      - ./checkpoints:/app/checkpoints
+      - ./data:/app/data
+      - ./logs:/app/logs
+    ports:
+      - "8000:8000"
+    command: >
+      uvicorn backend.api:app
+      --host 0.0.0.0
+      --port 8000
+      --workers 1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── Streamlit Frontend ───────────────────────────────────────────────────────
+  frontend:
+    image: clinical-trial-ai:latest
+    container_name: clinical_trial_frontend
+    environment:
+      - API_URL=http://api:8000
+    volumes:
+      - ./frontend:/app/frontend
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    command: >
+      streamlit run frontend/streamlit_app.py
+      --server.port 8501
+      --server.address 0.0.0.0
+      --server.headless true

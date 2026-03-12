@@ -1,0 +1,80 @@
+project:
+  name: "AI-Driven Clinical Trial Optimization System"
+  version: "1.0.0"
+  seed: 42
+
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  synthetic_samples: 1000
+  missing_rate: 0.15          # 15% missingness simulation
+  val_split: 0.15
+  test_split: 0.15
+
+model:
+  # BioGPT text encoder
+  biogpt_model: "distilbert-base-uncased"
+  text_embed_dim: 768
+  text_max_length: 512
+
+  # Molecular features (RDKit Morgan fingerprint)
+  mol_fp_bits: 2048
+  mol_embed_dim: 256
+
+  # Patient structured features
+  patient_feat_dim: 32
+  patient_embed_dim: 128
+
+  # VAE for missing data
+  vae_latent_dim: 64
+  vae_hidden_dim: 256
+
+  # Bayesian GNN
+  gnn_hidden_dim: 128
+  gnn_num_layers: 3
+  gnn_dropout: 0.3
+  gnn_heads: 4               # attention heads
+
+  # NFM-MTL
+  nfm_embed_dim: 64
+  nfm_hidden_dims: [256, 128, 64]
+  nfm_dropout: 0.3
+  num_tasks: 4               # success, safety, efficacy, dropout
+
+  # LoRA fine-tuning
+  lora_rank: 8
+  lora_alpha: 16
+  lora_dropout: 0.05
+
+  # Adversarial fairness
+  adv_hidden_dim: 64
+  adv_lambda: 0.1            # gradient reversal strength
+
+training:
+  epochs: 30
+  pretrain_epochs: 5        # contrastive pretraining
+  batch_size: 16
+  learning_rate: 1.0e-4
+  weight_decay: 1.0e-5
+  scheduler: "cosine"
+  warmup_steps: 100
+  grad_clip: 1.0
+  early_stopping_patience: 10
+  device: "cuda"             # falls back to cpu automatically
+  num_workers: 0
+  checkpoint_dir: "checkpoints"
+  log_dir: "logs"
+
+evaluation:
+  metrics: ["auc", "f1", "accuracy", "fairness_delta_auc"]
+  fairness_threshold: 0.05   # ΔAUC < 0.05
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 1
+  reload: false
+
+frontend:
+  port: 8501
+  api_url: "http://localhost:8000"
