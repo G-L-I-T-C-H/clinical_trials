@@ -1,0 +1,15 @@
+venv/
+env/
+.venv/
+checkpoints/
+*.pt
+*.pth
+*.bin
+*.safetensors
+.cache/
+__pycache__/
+*.pyc
+*.log
+data/*.csv
+data/*.json
+.DS_Store
